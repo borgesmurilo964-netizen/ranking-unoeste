@@ -18,7 +18,7 @@ main{max-width:1160px;margin:0 auto;padding:24px}
 .pres h2{color:#118F40;border-bottom:3px solid #118F40}
 .ead h2{color:#DC931A;border-bottom:3px solid #DC931A}
 .tot{font-size:14px;color:#5b665f;font-weight:600}
-.row{display:grid;grid-template-columns:32px 44px 1fr 40px 72px 40px;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #eef2ef}
+.row{display:grid;grid-template-columns:32px 44px 1fr 64px 40px 72px 40px;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #eef2ef}
 .row:last-child{border-bottom:0}
 .row.changed{background:#fffbe8}
 .rank{color:#8a958e;font-weight:bold;font-size:14px}
@@ -38,6 +38,12 @@ main{max-width:1160px;margin:0 auto;padding:24px}
   .grid{grid-template-columns:1fr}
   .top{align-items:flex-start;flex-direction:column}
   main{padding:14px}
-  .row{grid-template-columns:28px 40px 1fr 40px 64px 40px;padding:8px 10px;gap:6px}
+  .row{grid-template-columns:28px 40px 1fr 58px 40px 64px 40px;padding:8px 10px;gap:6px}
   .val{width:64px}
 }
+
+.cor{display:flex;align-items:center;gap:2px}
+.corpick{width:40px;height:34px;padding:2px;border:1px solid #cfd8d2;border-radius:8px;background:#fff;cursor:pointer}
+.corpick:disabled{opacity:.35;cursor:not-allowed}
+.correset{width:20px;height:20px;border:0;background:none;color:#5b665f;cursor:pointer;font-size:15px;padding:0;line-height:1}
+.correset:hover{color:#118F40}

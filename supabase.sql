@@ -63,6 +63,10 @@ where nome = 'Laura Miranda' and tipo = 'presencial' and ativo is distinct from 
 -- insert into public.ranking (nome, valor, tipo, ordem, ativo)
 -- values ('Micheline Dantas', 0, 'ead', 7, true);
 
+-- 6) Cor da barra de cada consultor (escolhida no /admin) -------------------
+-- Vazia (null) = a TV usa a cor padrão. Não altera nenhum dado existente.
+alter table public.ranking add column if not exists cor text;
+
 -- 5) Fotos dos consultores ----------------------------------------------------
 -- Tiradas do index.html antigo (base64), reduzidas para WebP (~8 KB cada).
 -- "on conflict do nothing": não substitui fotos que já estão na tabela.
