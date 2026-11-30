@@ -27,9 +27,22 @@ export async function api(path, opt = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 
+/** true se a coluna ranking.cor existe (rodou o supabase.sql). */
+export let temCor = true;
+
 /** Linhas ativas do ranking, em ordem estável (ordem, id). */
-export function buscarRanking() {
-  return api('ranking?select=id,nome,valor,tipo,ordem,ativo&ativo=eq.true&order=ordem.asc,id.asc');
+export async function buscarRanking() {
+  const base = 'ranking?ativo=eq.true&order=ordem.asc,id.asc&select=id,nome,valor,tipo,ordem,ativo';
+  if (temCor) {
+    try {
+      return await api(base + ',cor');
+    } catch (e) {
+      // coluna "cor" ainda não criada: segue sem ela
+      if (!/cor/.test(e.message)) throw e;
+      temCor = false;
+    }
+  }
+  return api(base);
 }
 
 /** Mapa nome → foto (data URI ou URL). */

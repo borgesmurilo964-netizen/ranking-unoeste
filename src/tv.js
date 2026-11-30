@@ -1,5 +1,6 @@
 import './tv.css';
 import { buscarRanking, buscarFotos, fotoDe, esc, configOk } from './supabase.js';
+import { CP, CE, corValida } from './cores.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CONFIGURAÇÃO
@@ -9,8 +10,6 @@ const POLL_FOTOS_MS = 60000;         // atualização das fotos
 const CHECK_VERSAO_MS = 5 * 60000;   // procura deploy novo na Vercel
 const DURATION = 20000;              // tempo de cada tela
 
-const CP = ['#118F40', '#A2BD30', '#3d7a52', '#7a4fae', '#2f7da6', '#b5394f', '#4f8f6f', '#9a5fae', '#3f6fae', '#5fa68f', '#ae4f7a', '#6f8f3f', '#7f5f3f', '#2f9a6a', '#6fae4f'];
-const CE = ['#DC931A', '#e8a838', '#f0c060', '#c8790a', '#f0d090', '#d0891a', '#e8b048', '#c86e00', '#f0a840'];
 
 let FOTOS = {};
 
@@ -59,8 +58,8 @@ function ChartEngine(cfg) {
   C.ROW_H = 50;
   C.el = (p, i) => $(p + C.id + '-' + i);
 
-  // Cor fixa por posição em "ordem" (não muda quando o ranking muda)
-  C.colorFor = (i) => C.colors[i % C.colors.length];
+  // Cor escolhida no admin; sem ela, cor fixa pela posição em "ordem"
+  C.colorFor = (i) => (C.data[i] && C.data[i].cor) || C.colors[i % C.colors.length];
   C.sorted = () =>
     C.data.map((d, i) => ({ i, v: d.value })).sort((a, b) => b.v - a.v || a.i - b.i).map((x) => x.i);
 
@@ -162,8 +161,9 @@ function ChartEngine(cfg) {
 
   /** Recebe os dados novos; visivel=true anima na hora. */
   C.setData = function (arr, visivel) {
-    const sameNames = arr.length === C.data.length && arr.every((d, i) => d.name === C.data[i].name);
-    C.data = arr.map((d) => ({ name: d.name, value: d.value }));
+    // mesmos nomes e mesmas cores: só anima os números; senão redesenha
+    const sameNames = arr.length === C.data.length && arr.every((d, i) => d.name === C.data[i].name && d.cor === C.data[i].cor);
+    C.data = arr.map((d) => ({ name: d.name, value: d.value, cor: d.cor }));
     if (!visivel) return;
     if (sameNames && C.tw.children.length) C.applyUpdate();
     else C.runRace();
@@ -185,7 +185,7 @@ function separar(rows) {
   for (const r of rows || []) {
     const nome = String(r.nome || '').trim();
     if (!nome || !out[r.tipo]) continue; // ignora linhas sem nome
-    out[r.tipo].push({ name: nome, value: Math.max(0, Math.round(Number(r.valor) || 0)) });
+    out[r.tipo].push({ name: nome, value: Math.max(0, Math.round(Number(r.valor) || 0)), cor: corValida(r.cor) ? r.cor.trim() : null });
   }
   return out;
 }

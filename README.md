@@ -6,7 +6,7 @@ Hospedado na **Vercel**, com dados no **Supabase**. Cada push na `main` gera um 
 | Rota | O que é |
 |---|---|
 | `/` | Tela da TV. Alterna **Presencial ↔ EAD**, 20 s cada, com a transição do Uninho |
-| `/admin` | Painel para atualizar as matrículas (botões + / −) e trocar as fotos dos consultores |
+| `/admin` | Painel para atualizar as matrículas (botões + / −), trocar as fotos e escolher a cor da barra de cada consultor |
 
 ## Como funciona
 
@@ -31,7 +31,7 @@ vercel.json         build + rota /admin
 
 Tabelas usadas:
 
-- `ranking`: `id, nome, valor, tipo ('presencial' | 'ead'), ordem, ativo`
+- `ranking`: `id, nome, valor, tipo ('presencial' | 'ead'), ordem, ativo, cor` (`cor` = cor da barra em `#rrggbb`; vazio = cor padrão)
 - `fotos`: `nome (único), foto (data URI ou URL), atualizado_em`
 
 **Rode `supabase.sql` uma vez** no SQL Editor (Supabase → SQL Editor → New query → cole → Run). O script:

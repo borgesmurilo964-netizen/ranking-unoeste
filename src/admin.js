@@ -1,8 +1,9 @@
 import './admin.css';
-import { api, buscarRanking, buscarFotos, fotoDe, esc } from './supabase.js';
+import { api, buscarRanking, buscarFotos, fotoDe, esc, temCor } from './supabase.js';
+import { corPadrao, corValida } from './cores.js';
 
 let dados = [];          // linhas do ranking
-let originais = {};      // id → valor salvo no Supabase
+let originais = {};      // id → { valor, cor } salvos no Supabase
 let fotos = {};
 let fotoAlvo = null;     // nome do consultor que vai receber a foto
 
@@ -14,7 +15,8 @@ function st(msg, cls = '') {
   el.textContent = msg;
 }
 
-const alterados = () => dados.filter((c) => originais[c.id] !== c.valor);
+const mudou = (c) => originais[c.id].valor !== c.valor || originais[c.id].cor !== c.cor;
+const alterados = () => dados.filter(mudou);
 
 function marcarSujo() {
   $('salvar').classList.toggle('dirty', alterados().length > 0);
@@ -25,13 +27,15 @@ async function carregar() {
   try {
     st('Carregando dados...');
     const [rows, f] = await Promise.all([buscarRanking(), buscarFotos().catch(() => ({}))]);
-    dados = rows.map((r) => ({ ...r, valor: parseInt(r.valor, 10) || 0 }));
-    originais = Object.fromEntries(dados.map((c) => [c.id, c.valor]));
+    dados = rows.map((r) => ({ ...r, valor: parseInt(r.valor, 10) || 0, cor: corValida(r.cor) ? r.cor.trim().toLowerCase() : null }));
+    originais = Object.fromEntries(dados.map((c) => [c.id, { valor: c.valor, cor: c.cor }]));
     fotos = f;
     render('presencial');
     render('ead');
     marcarSujo();
-    st('Dados carregados. Faça as alterações e clique em Salvar.', 'ok');
+    st(temCor
+      ? 'Dados carregados. Faça as alterações e clique em Salvar.'
+      : 'Dados carregados. Para liberar a troca de cor das barras, rode o supabase.sql no Supabase.', temCor ? 'ok' : '');
   } catch (e) {
     console.error(e);
     st('Erro ao carregar: ' + e.message, 'err');
@@ -41,16 +45,25 @@ async function carregar() {
 function render(tipo) {
   const arr = dados.filter((x) => x.tipo === tipo).sort((a, b) => a.ordem - b.ordem || a.id - b.id);
   $('tot-' + tipo).textContent = arr.reduce((s, c) => s + c.valor, 0) + ' matrículas';
+  let pos = 0; // posição entre os consultores com nome (igual à TV)
   $(tipo).innerHTML = arr
     .map((c, i) => {
       const nome = (c.nome || '').trim();
+      const padrao = nome ? corPadrao(tipo, pos++) : '#cccccc';
+      c.padrao = padrao;
+      const cor = `<div class="cor">
+          <input type="color" class="corpick" data-id="${c.id}" value="${c.cor || padrao}"
+            title="${temCor ? 'Cor da barra na TV' : 'Rode o supabase.sql para liberar as cores'}" ${temCor && nome ? '' : 'disabled'}>
+          ${c.cor ? `<button class="correset" data-reset="${c.id}" title="Voltar à cor padrão">↺</button>` : ''}
+        </div>`;
       const foto = nome ? fotoDe(fotos, nome) : null;
       const av = foto
         ? `<button class="av" data-foto="${esc(nome)}" title="Trocar foto" style="background-image:url('${foto}')"></button>`
         : `<button class="av" data-foto="${esc(nome)}" title="Enviar foto" ${nome ? '' : 'disabled'}>📷</button>`;
-      return `<div class="row ${originais[c.id] !== c.valor ? 'changed' : ''}">
+      return `<div class="row ${mudou(c) ? 'changed' : ''}" data-row="${c.id}">
         <div class="rank">${i + 1}º</div>${av}
         <div class="name ${nome ? '' : 'sem'}">${nome ? esc(nome) : `(sem nome — id ${c.id})`}</div>
+        ${cor}
         <button class="mini minus" data-inc="-1" data-id="${c.id}">−</button>
         <input class="val" type="number" min="0" value="${c.valor}" data-id="${c.id}">
         <button class="mini plus" data-inc="1" data-id="${c.id}">+</button>
@@ -72,6 +85,12 @@ document.addEventListener('click', (ev) => {
     c.valor = Math.max(0, c.valor + Number(b.dataset.inc));
     render(c.tipo);
     marcarSujo();
+  } else if (b.dataset.reset) {
+    const c = porId(b.dataset.reset);
+    if (!c) return;
+    c.cor = null;
+    render(c.tipo);
+    marcarSujo();
   } else if (b.dataset.foto) {
     fotoAlvo = b.dataset.foto;
     $('arquivo').value = '';
@@ -79,7 +98,23 @@ document.addEventListener('click', (ev) => {
   }
 });
 
+document.addEventListener('input', (ev) => {
+  const inp = ev.target;
+  if (!inp.classList.contains('corpick')) return;
+  const c = porId(inp.dataset.id);
+  if (!c) return;
+  const v = inp.value.toLowerCase();
+  c.cor = v === c.padrao.toLowerCase() && !originais[c.id].cor ? null : v;
+  inp.closest('.row').classList.toggle('changed', mudou(c));
+  marcarSujo();
+});
+
 document.addEventListener('change', (ev) => {
+  if (ev.target.classList.contains('corpick')) {
+    const c = porId(ev.target.dataset.id);
+    if (c) render(c.tipo); // mostra o botão ↺ quando a cor é personalizada
+    return;
+  }
   const inp = ev.target;
   if (!inp.classList.contains('val')) return;
   const c = porId(inp.dataset.id);
@@ -88,6 +123,14 @@ document.addEventListener('change', (ev) => {
   render(c.tipo);
   marcarSujo();
 });
+
+/** Só manda o que mudou (a coluna "cor" pode não existir ainda). */
+function corpo(c) {
+  const b = {};
+  if (originais[c.id].valor !== c.valor) b.valor = c.valor;
+  if (originais[c.id].cor !== c.cor) b.cor = c.cor;
+  return b;
+}
 
 async function salvarTudo() {
   const lista = alterados();
@@ -100,9 +143,9 @@ async function salvarTudo() {
       await api('ranking?id=eq.' + c.id, {
         method: 'PATCH',
         headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ valor: c.valor }),
+        body: JSON.stringify(corpo(c)),
       });
-      originais[c.id] = c.valor;
+      originais[c.id] = { valor: c.valor, cor: c.cor };
     }
     render('presencial');
     render('ead');
